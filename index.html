@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Compressor</title>
+    <style>
+        /* Updated Styling */
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f4f7fa;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 90%;
+            background-color: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #4A90E2;
+            margin-bottom: 10px;
+        }
+
+        .upload-section {
+            margin: 20px 0;
+        }
+
+        input[type="file"] {
+            margin-top: 10px;
+            padding: 8px;
+            width: 100%;
+            border: 2px solid #4A90E2;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #333;
+            background-color: #f4f7fa;
+            cursor: pointer;
+        }
+
+        .compression-controls {
+            margin: 20px 0;
+        }
+
+        .compression-controls label {
+            display: block;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 20px;
+            background-color: #4A90E2;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        button:hover:enabled {
+            background-color: #357ABD;
+        }
+
+        .bmc-container {
+            margin-top: 25px;
+            display: flex;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Image Compressor</h1>
+        <p>Upload multiple images and adjust the quality to compress them.</p>
+        
+        <div class="upload-section">
+            <input type="file" id="upload" accept="image/*" multiple>
+        </div>
+
+        <div class="compression-controls">
+            <label for="quality">Quality (30% - 100%):</label>
+            <input type="range" id="quality" min="0.3" max="1" step="0.1" value="0.8">
+        </div>
+
+        <button id="compressAndDownload" disabled>Compress and Download All</button>
+
+        <!-- Side-by-Side Banners -->
+        <div style="margin-top: 20px; display: flex; justify-content: center; gap: 15px; align-items: center;">
+            <!-- Portfolio Banner -->
+            <a href="https://nirmalj000.github.io/nirmal-portfolio/" target="_blank" 
+                style="text-decoration: none; background-color: #FFC0CB; color: #333; padding: 15px 20px; border-radius: 8px; font-size: 24px; font-weight: bold; display: flex; align-items: center; font-family: 'Cookie', cursive;">
+                <!-- Laptop SVG -->
+                <svg xmlns="http://www.w3.org/2000/svg" fill="#333" width="20" height="20" viewBox="0 0 24 24">
+                    <path d="M4 5h16v14H4V5zm2 3.5L8.5 12 6 14.5l1.5 1.5L11.5 12 7.5 7.5 6 9zM15 15h-4v-2h4v2z"></path>
+                </svg>
+                
+                
+                
+                Checkout my other works here
+            </a>
+
+            <!-- Buy Me a Coffee Button -->
+            <div>
+                <script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" 
+                    data-name="bmc-button" 
+                    data-slug="nirmaljain" 
+                    data-color="#FFDD00" 
+                    data-emoji=""  
+                    data-font="Cookie" 
+                    data-text="Buy me a coffee" 
+                    data-outline-color="#000000" 
+                    data-font-color="#000000" 
+                    data-coffee-color="#ffffff">
+                </script>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"></script>
+    <script>
+        const uploadInput = document.getElementById("upload");
+        const qualityInput = document.getElementById("quality");
+        const compressAndDownloadButton = document.getElementById("compressAndDownload");
+        
+        let imagesToCompress = [];
+    
+        uploadInput.addEventListener("change", handleImageUpload);
+        compressAndDownloadButton.addEventListener("click", compressAndDownloadAll);
+    
+        function handleImageUpload(event) {
+            imagesToCompress = [];
+            Array.from(event.target.files).forEach(file => {
+                if (file && file.type.startsWith("image/")) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            imagesToCompress.push({ originalImage: img, fileName: file.name });
+                            if (imagesToCompress.length > 0) {
+                                compressAndDownloadButton.disabled = false;
+                            }
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+    
+        async function compressAndDownloadAll() {
+            const quality = parseFloat(qualityInput.value);
+            const zip = new JSZip();
+            const imageFolder = zip.folder("compressed_images");
+    
+            for (let item of imagesToCompress) {
+                const compressedDataUrl = await compressImage(item.originalImage, quality, item.fileName);
+                const base64Data = compressedDataUrl.split(",")[1];
+                imageFolder.file(`compressed_${item.fileName.replace(/\.[^/.]+$/, ".jpg")}`, base64Data, { base64: true });
+            }
+    
+            zip.generateAsync({ type: "blob" }).then(content => {
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(content);
+                link.download = "compressed_images.zip";
+                link.click();
+            });
+        }
+    
+        function compressImage(image, quality, fileName) {
+            return new Promise((resolve) => {
+                const canvas = document.createElement("canvas");
+                const ctx = canvas.getContext("2d");
+    
+                canvas.width = image.width;
+                canvas.height = image.height;
+    
+                // If PNG, fill with white background to handle transparency before converting to JPEG
+                if (fileName.endsWith(".png")) {
+                    ctx.fillStyle = "#FFFFFF";  // White background for PNGs with transparency
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+    
+                // Draw the image and apply compression
+                ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+                const compressedDataUrl = canvas.toDataURL("image/jpeg", quality); // Convert all to JPEG for compression
+                resolve(compressedDataUrl);
+            });
+        }
+    </script>
+    
+</body>
+</html>
